@@ -22,6 +22,10 @@ roll back the entire operation. The activity log uses a trash icon with a toolti
 
 ## Product display order
 
+For existing inventory, run [`supabase-berberine-usage.sql`](./supabase-berberine-usage.sql)
+in Supabase SQL Editor to set Berberine's weekly average to 2,140 and lead time to
+28 days. The calculated min/max is 11,984 / 20,544 (approximately 12,000 / 20,550).
+
 For an existing installation, run [`supabase-product-order.sql`](./supabase-product-order.sql)
 in Supabase SQL Editor before deploying this version. New installations can run the
 full schema as usual. The migration preserves the existing creation order, adds an

@@ -50,7 +50,7 @@ const seedRows: Array<
   ["WPC-001", "Whey Protein Chocolate", 7, 0, 0, 0, 10],
   ["DT-001", "Detox Tea", 6600, 0, 10, 14, 0],
   ["SB-001", "Slim Boost", 901, 0, 1, 14, 60],
-  ["BER-001", "Berberine", 6139, 0, 132, 319, 28],
+  ["BER-001", "Berberine", 6139, 0, 132, 2140, 28],
   ["BA-001", "Bloat Away", 4, 0, 0, 0, 10],
   ["BF-001", "Brain & Focus", 8, 0, 0, 0, 10],
   ["CPV-001", "Collagen Peptides · Vanilla Creamer", 8, 0, 0, 0, 10],
