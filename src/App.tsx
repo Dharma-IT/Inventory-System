@@ -157,7 +157,7 @@ function App({ session }: { session: Session }) {
   }, []);
   const inventoryProducts = useMemo(() => {
     const usage = weeklyUsage(movements, usageDate);
-    return products.map((product) => ({ ...product, weekly: planningWeekly(product.sku, product.weekly, usage.get(product.id)) }));
+    return products.map((product) => ({ ...product, weekly: planningWeekly(product.weekly, usage.get(product.id)) }));
   }, [products, movements, usageDate]);
   const [deletingMovement, setDeletingMovement] = useState<string | null>(null);
   const [movementSort, setMovementSort] = useState<"Date" | Movement["type"]>("Date");
@@ -993,7 +993,7 @@ function App({ session }: { session: Session }) {
               </div>
               <footer>
                 Showing {visible.length} of {products.length} products{" "}
-                <span>Weekly use: last 28 completed days of shipments ÷ 4; saved estimate until shipment history exists. Berberine uses a fixed 4,280-unit two-week forecast. Lead times use calendar days.</span>
+                <span>Weekly use: shipments in the last 7 completed days; saved estimate until shipment history exists. Two-week forecast: weekly use × 2. Lead times use calendar days.</span>
               </footer>
             </section>
           </>
@@ -1299,13 +1299,10 @@ function App({ session }: { session: Session }) {
                         type="number"
                         min="0"
                         required
-                        defaultValue={editing?.sku === "BER-001" ? 2140 : editing?.weekly || 0}
-                        readOnly={editing?.sku === "BER-001"}
+                        defaultValue={editing?.weekly || 0}
                       />
                       <span className="field-help">
-                        {editing?.sku === "BER-001"
-                          ? "Berberine uses 2,140 units per week for its fixed 4,280-unit two-week forecast."
-                          : "Used until shipment history exists. Weekly use then averages the last 28 completed days; the 14-day forecast is twice that average."}
+                        Used until shipment history exists. Weekly use then totals shipments in the last 7 completed days; the 14-day forecast is twice that total.
                       </span>
                     </label>
                   </div>

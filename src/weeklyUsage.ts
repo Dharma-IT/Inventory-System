@@ -11,7 +11,7 @@ export function weeklyUsage(
   today: string,
 ): Map<string, number> {
   const start = new Date(`${today}T00:00:00Z`);
-  start.setUTCDate(start.getUTCDate() - 28);
+  start.setUTCDate(start.getUTCDate() - 7);
   const startDate = start.toISOString().slice(0, 10);
   const totals = new Map<string, number>();
   for (const movement of movements) {
@@ -22,5 +22,5 @@ export function weeklyUsage(
       totals.set(movement.productId, totals.get(movement.productId)! + movement.quantity);
     }
   }
-  return new Map([...totals].map(([id, quantity]) => [id, Math.round(quantity / 4)]));
+  return totals;
 }
