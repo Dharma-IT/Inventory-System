@@ -22,6 +22,18 @@ roll back the entire operation. The activity log uses a trash icon with a toolti
 
 ## Product display order
 
+Inventory displays **Forecast shipments (14 days)** as twice the saved weekly
+usage. Weekly usage automatically averages shipments from the last 28 completed
+calendar days (Asia/Manila), divided by four and rounded to whole units. Receipts,
+manual quantity adjustments, today's incomplete day, and future shipments are
+excluded. Adding or deleting shipment logs updates usage, forecasts, and restock
+thresholds; the window also advances while the app is open. Products with no
+completed shipment history use the initial weekly estimate from the product editor.
+Products with older history but no shipments in the window show zero. All movement
+pages are loaded so the database's row limit does not truncate the calculation.
+No database column or SQL migration is needed. Berberine at 2,140 weekly shows
+4,280 forecast units; its values change once shipment history supplies an average.
+
 For existing inventory, run [`supabase-berberine-usage.sql`](./supabase-berberine-usage.sql)
 in Supabase SQL Editor to set Berberine's weekly average to 2,140 and lead time to
 28 days. The calculated min/max is 11,984 / 20,544 (approximately 12,000 / 20,550).

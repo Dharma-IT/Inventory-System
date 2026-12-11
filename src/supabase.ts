@@ -90,10 +90,17 @@ export const database = {
       method: "POST",
       body: JSON.stringify({ p_ids: ids }),
     }),
-  movements: () =>
-    request<MovementRecord[]>(
-      "movements?select=id,date,product_id,type,quantity,note&order=created_at.desc",
-    ),
+  movements: async () => {
+    const movements: MovementRecord[] = [];
+    const pageSize = 1000;
+    for (let offset = 0; ; offset += pageSize) {
+      const page = await request<MovementRecord[]>(
+        `movements?select=id,date,product_id,type,quantity,note&order=created_at.desc,id.desc&limit=${pageSize}&offset=${offset}`,
+      );
+      movements.push(...page);
+      if (page.length < pageSize) return movements;
+    }
+  },
   saveProduct: (product: ProductRecord, editing: boolean) =>
     editing
       ? request<ProductRecord[]>(

@@ -8,6 +8,7 @@ import type { Session } from "@supabase/supabase-js";
 import { fetchOrders } from "./ordersApi";
 import type { ShopifyOrder } from "./ordersApi";
 import { downloadUspsCsv } from "./uspsLabels";
+import { weeklyUsage } from "./weeklyUsage";
 
 type Product = {
   id: string;
@@ -152,6 +153,17 @@ function App({ session }: { session: Session }) {
   }
   const [products, setProducts] = useState<Product[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
+  const [usageDate, setUsageDate] = useState(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date()));
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setUsageDate(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date()));
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const inventoryProducts = useMemo(() => {
+    const usage = weeklyUsage(movements, usageDate);
+    return products.map((product) => ({ ...product, weekly: usage.get(product.id) ?? product.weekly }));
+  }, [products, movements, usageDate]);
   const [deletingMovement, setDeletingMovement] = useState<string | null>(null);
   const [movementSort, setMovementSort] = useState<"Date" | Movement["type"]>("Date");
   const [locationActivity, setLocationActivity] = useState<LocationActivity[]>([]);
@@ -251,17 +263,17 @@ function App({ session }: { session: Session }) {
   }, [ordersLoading]);
   const visible = useMemo(
     () =>
-      products.filter(
+      inventoryProducts.filter(
         (p) =>
           (p.name + " " + p.sku).toLowerCase().includes(query.toLowerCase()) &&
           (filter === "All" || status(p) === filter),
       ),
-    [products, query, filter],
+    [inventoryProducts, query, filter],
   );
-  const healthy = products.filter((p) => status(p) === "Healthy").length;
+  const healthy = inventoryProducts.filter((p) => status(p) === "Healthy").length;
   const attention = products.length - healthy;
   const total = products.reduce((n, p) => n + stock(p), 0);
-  const reorderUnits = products.reduce((n, p) => n + suggestedOrder(p), 0);
+  const reorderUnits = inventoryProducts.reduce((n, p) => n + suggestedOrder(p), 0);
 
   async function saveProduct(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -902,13 +914,16 @@ function App({ session }: { session: Session }) {
                 </div>
               </div>
               <div className="table-wrap">
-                <table>
+                <table className="inventory-table">
                   <thead>
                     <tr>
                       <th>Product</th>
                       <th>In stock</th>
                       <th>Min / Max</th>
                       <th>Weekly use</th>
+                      <th title="Estimated shipments for the next 14 days: weekly use × 2">
+                        Forecast shipments (14 days)
+                      </th>
                       <th>Lead time</th>
                       <th>Suggested order</th>
                       <th>Status</th>
@@ -947,6 +962,10 @@ function App({ session }: { session: Session }) {
                           </div>
                         </td>
                         <td>{fmt.format(p.weekly)}</td>
+                        <td>
+                          <strong>{fmt.format(p.weekly * 2)}</strong>{" "}
+                          <small>units</small>
+                        </td>
                         <td>{p.lead} days</td>
                         <td>
                           <strong>{fmt.format(suggestedOrder(p))}</strong>{" "}
@@ -962,7 +981,7 @@ function App({ session }: { session: Session }) {
                             className="more"
                             aria-label={`Edit ${p.name}`}
                             onClick={() => {
-                              setEditing(p);
+                              setEditing(products.find((product) => product.id === p.id) || p);
                               setModal("product");
                             }}
                           >
@@ -979,7 +998,7 @@ function App({ session }: { session: Session }) {
               </div>
               <footer>
                 Showing {visible.length} of {products.length} products{" "}
-                <span>Thresholds use a five-day work week</span>
+                <span>Weekly use: last 28 completed days of shipments ÷ 4; saved estimate until shipment history exists. Thresholds use a five-day work week.</span>
               </footer>
             </section>
           </>
@@ -1279,7 +1298,7 @@ function App({ session }: { session: Session }) {
                       />
                     </label>
                     <label>
-                      Weekly usage
+                      Initial weekly estimate
                       <input
                         name="weekly"
                         type="number"
@@ -1287,6 +1306,9 @@ function App({ session }: { session: Session }) {
                         required
                         defaultValue={editing?.weekly || 0}
                       />
+                      <span className="field-help">
+                        Used until shipment history exists. Weekly use then averages the last 28 completed days; the 14-day forecast is twice that average.
+                      </span>
                     </label>
                   </div>
                   {editing && (

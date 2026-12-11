@@ -315,6 +315,9 @@ header > div > p:last-child,
   color: #183d2f;
   box-shadow: 0 1px 4px #253d3220;
 }
+.inventory-table {
+  min-width: 1040px;
+}
 .table-wrap {
   overflow: auto;
 }
