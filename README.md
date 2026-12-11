@@ -31,12 +31,17 @@ thresholds; the window also advances while the app is open. Products with no
 completed shipment history use the initial weekly estimate from the product editor.
 Products with older history but no shipments in the window show zero. All movement
 pages are loaded so the database's row limit does not truncate the calculation.
-No database column or SQL migration is needed. Berberine at 2,140 weekly shows
-4,280 forecast units; its values change once shipment history supplies an average.
+No database column or SQL migration is needed. Berberine (BER-001) uses the agreed
+fixed forecast of 4,280 units over two weeks, equivalent to 2,140 weekly, instead
+of the historical average. All products use calendar-day lead-time demand for
+minimum stock: ceil(weekly / 7 × lead days). Maximum adds four weeks of usage.
+Products with demand at or below minimum stock are flagged for restock, with a
+suggested order equal to maximum minus current stock. Products with zero demand
+do not generate orders. Berberine with a 28-day lead time has min/max 8,560 / 17,120.
 
 For existing inventory, run [`supabase-berberine-usage.sql`](./supabase-berberine-usage.sql)
 in Supabase SQL Editor to set Berberine's weekly average to 2,140 and lead time to
-28 days. The calculated min/max is 11,984 / 20,544 (approximately 12,000 / 20,550).
+28 days. The calendar-day calculated min/max is 8,560 / 17,120.
 
 For an existing installation, run [`supabase-product-order.sql`](./supabase-product-order.sql)
 in Supabase SQL Editor before deploying this version. New installations can run the

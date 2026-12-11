@@ -9,6 +9,7 @@ import { fetchOrders } from "./ordersApi";
 import type { ShopifyOrder } from "./ordersApi";
 import { downloadUspsCsv } from "./uspsLabels";
 import { weeklyUsage } from "./weeklyUsage";
+import { forecastShipments, stock, minimum, maximum, status, suggestedOrder, planningWeekly } from "./inventoryPlanning";
 
 type Product = {
   id: string;
@@ -128,12 +129,6 @@ const seedMovements: Movement[] = [
   },
 ];
 
-const stock = (p: Product) => p.opening + p.received - p.shipped;
-const minimum = (p: Product) => Math.round((p.weekly / 5) * p.lead);
-const maximum = (p: Product) => minimum(p) + p.weekly * 4;
-const suggestedOrder = (p: Product) =>
-  stock(p) < minimum(p) ? Math.max(0, maximum(p) - stock(p)) : 0;
-const status = (p: Product) => (stock(p) < minimum(p) ? "Restock" : "Healthy");
 const fmt = new Intl.NumberFormat("en-US");
 
 function App({ session }: { session: Session }) {
@@ -162,7 +157,7 @@ function App({ session }: { session: Session }) {
   }, []);
   const inventoryProducts = useMemo(() => {
     const usage = weeklyUsage(movements, usageDate);
-    return products.map((product) => ({ ...product, weekly: usage.get(product.id) ?? product.weekly }));
+    return products.map((product) => ({ ...product, weekly: planningWeekly(product.sku, product.weekly, usage.get(product.id)) }));
   }, [products, movements, usageDate]);
   const [deletingMovement, setDeletingMovement] = useState<string | null>(null);
   const [movementSort, setMovementSort] = useState<"Date" | Movement["type"]>("Date");
@@ -947,7 +942,7 @@ function App({ session }: { session: Session }) {
                           <small>units</small>
                         </td>
                         <td>
-                          <div className={`range ${stock(p) < minimum(p) ? "below-minimum" : ""}`}>
+                          <div className={`range ${status(p) === "Restock" ? "below-minimum" : ""}`}>
                             <span>{fmt.format(minimum(p))}</span>
                             <div>
                               <i
@@ -963,7 +958,7 @@ function App({ session }: { session: Session }) {
                         </td>
                         <td>{fmt.format(p.weekly)}</td>
                         <td>
-                          <strong>{fmt.format(p.weekly * 2)}</strong>{" "}
+                          <strong>{fmt.format(forecastShipments(p))}</strong>{" "}
                           <small>units</small>
                         </td>
                         <td>{p.lead} days</td>
@@ -998,7 +993,7 @@ function App({ session }: { session: Session }) {
               </div>
               <footer>
                 Showing {visible.length} of {products.length} products{" "}
-                <span>Weekly use: last 28 completed days of shipments ÷ 4; saved estimate until shipment history exists. Thresholds use a five-day work week.</span>
+                <span>Weekly use: last 28 completed days of shipments ÷ 4; saved estimate until shipment history exists. Berberine uses a fixed 4,280-unit two-week forecast. Lead times use calendar days.</span>
               </footer>
             </section>
           </>
@@ -1304,10 +1299,13 @@ function App({ session }: { session: Session }) {
                         type="number"
                         min="0"
                         required
-                        defaultValue={editing?.weekly || 0}
+                        defaultValue={editing?.sku === "BER-001" ? 2140 : editing?.weekly || 0}
+                        readOnly={editing?.sku === "BER-001"}
                       />
                       <span className="field-help">
-                        Used until shipment history exists. Weekly use then averages the last 28 completed days; the 14-day forecast is twice that average.
+                        {editing?.sku === "BER-001"
+                          ? "Berberine uses 2,140 units per week for its fixed 4,280-unit two-week forecast."
+                          : "Used until shipment history exists. Weekly use then averages the last 28 completed days; the 14-day forecast is twice that average."}
                       </span>
                     </label>
                   </div>
