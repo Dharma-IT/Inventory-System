@@ -428,6 +428,9 @@ function App({ session }: { session: Session }) {
           ? error.message
           : "Unable to retrieve Shopify orders.",
       );
+      setLoadStage("Order fetch failed");
+      setLoadEta("");
+      setLoadSeconds((performance.now() - started) / 1000);
     } finally {
       setOrdersLoading(false);
     }
@@ -1035,7 +1038,7 @@ function App({ session }: { session: Session }) {
                   <span>
                     {ordersLoading
                       ? `${loadSeconds.toFixed(1)}s elapsed${loadEta ? ` · ${loadEta}` : ""}`
-                      : `Completed in ${loadSeconds.toFixed(1)}s`}
+                      : `${loadStage === "Order fetch failed" ? "Failed after" : "Completed in"} ${loadSeconds.toFixed(1)}s`}
                   </span>
                 </div>
                 <div

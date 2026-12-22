@@ -9,7 +9,9 @@ const auth = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey,
 }) : null;
 
 const port = Number(process.env.PORT || 10000);
-const allowedOrigin = process.env.CORS_ORIGIN || "http://localhost:5173";
+const allowedOrigin = new URL(
+  process.env.CORS_ORIGIN || "http://localhost:5173",
+).origin;
 
 function sendJson(response, status, body) {
   response.writeHead(status, {

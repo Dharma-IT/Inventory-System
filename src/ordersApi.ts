@@ -49,8 +49,21 @@ export async function fetchOrders(first = 100, after?: string, date?: string) {
     query.set("to", `${nextDate}T00:00:00${storeOffset(nextDate)}`);
   }
 
-  const response = await fetch(`${apiUrl}/api/orders?${query}`, { headers: await authHeaders() });
-  if (!response.ok) throw new Error("Unable to retrieve Shopify orders.");
+  const headers = await authHeaders();
+  let response: Response;
+  try {
+    response = await fetch(`${apiUrl}/api/orders?${query}`, { headers });
+  } catch {
+    throw new Error("Cannot connect to the orders API. Check your connection and the API server's CORS_ORIGIN setting.");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(
+      typeof body?.error === "string"
+        ? body.error
+        : `Unable to retrieve Shopify orders (${response.status}).`,
+    );
+  }
   return response.json() as Promise<{
     nodes: ShopifyOrder[];
     pageInfo: { hasNextPage: boolean; endCursor: string | null };
