@@ -2,6 +2,10 @@
 
 ## Supabase setup
 
+For the complete current schema, run [`supabase-complete.sql`](./supabase-complete.sql).
+For moving an existing project with its data and user accounts, follow
+[`SUPABASE-MIGRATION.md`](./SUPABASE-MIGRATION.md) before starting the app.
+
 The inventory UI persists products and stock movements in Supabase. Before the
 first run, open the project's Supabase SQL Editor and run
 [`supabase-schema.sql`](./supabase-schema.sql). This creates the tables, browser
