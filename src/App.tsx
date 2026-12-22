@@ -193,7 +193,6 @@ function App({ session }: { session: Session }) {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [labelsExporting, setLabelsExporting] = useState(false);
   const [ordersError, setOrdersError] = useState("");
-  const [labelTab, setLabelTab] = useState<"tiktok" | "other">("tiktok");
   const [orderDate, setOrderDate] = useState(() =>
     new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/New_York",
@@ -393,6 +392,7 @@ function App({ session }: { session: Session }) {
       }
       const eligible = fetchedOrders.filter(
         (order) =>
+          !order.sourceName.toLowerCase().includes("tiktok") &&
           order.displayFinancialStatus === "PAID" &&
           order.displayFulfillmentStatus !== "FULFILLED" &&
           order.lineItems.nodes.some((item) => {
@@ -436,15 +436,13 @@ function App({ session }: { session: Session }) {
     }
   }
 
-  async function exportLabels(source: "tiktok" | "other") {
+  async function exportLabels() {
     setOrdersError("");
-    const inventoryName = source === "tiktok" ? "Label Pack" : "Label Roll";
-    const inventorySku = source === "tiktok" ? "LAB-002" : "LAB-001";
+    const inventoryName = "Label Roll";
+    const inventorySku = "LAB-001";
     try {
-      const groupOrders = orders.filter((order) =>
-        source === "tiktok"
-          ? order.sourceName.toLowerCase().includes("tiktok")
-          : !order.sourceName.toLowerCase().includes("tiktok"),
+      const groupOrders = orders.filter(
+        (order) => !order.sourceName.toLowerCase().includes("tiktok"),
       );
       const exportedOrders = groupOrders.filter((order) =>
         selectedOrders.has(order.id),
@@ -474,7 +472,7 @@ function App({ session }: { session: Session }) {
         product_id: labelProduct.id,
         type: "Shipment",
         quantity: exportedOrders.length,
-        note: `${source === "tiktok" ? "TikTok" : "Other sources"} label export (${exportedOrders.length} orders)`,
+        note: `Other sources label export (${exportedOrders.length} orders)`,
       });
       setProducts((current) =>
         current.map((product) =>
@@ -490,7 +488,7 @@ function App({ session }: { session: Session }) {
       downloadUspsCsv(
         exportedOrders,
         orderDate,
-        source === "tiktok" ? "TikTok" : "Other-Sources",
+        "Other-Sources",
       );
     } catch (error) {
       setOrdersError(
@@ -503,13 +501,7 @@ function App({ session }: { session: Session }) {
     }
   }
 
-  const tikTokOrders = orders.filter((order) =>
-    order.sourceName.toLowerCase().includes("tiktok"),
-  );
-  const otherOrders = orders.filter(
-    (order) => !order.sourceName.toLowerCase().includes("tiktok"),
-  );
-  const visibleLabelOrders = labelTab === "tiktok" ? tikTokOrders : otherOrders;
+  const visibleLabelOrders = orders;
   const selectedVisibleLabels = visibleLabelOrders.filter((order) =>
     selectedOrders.has(order.id),
   ).length;
@@ -1007,7 +999,7 @@ function App({ session }: { session: Session }) {
             <div className="labels-head">
               <div>
                 <h2>USPS shipping labels</h2>
-                <p>Berberine, Detox Tea, and Slim Boost orders only.</p>
+                <p>Berberine, Detox Tea, and Slim Boost orders only. TikTok orders are excluded.</p>
               </div>
               <div className="label-controls">
                 <label>
@@ -1058,57 +1050,33 @@ function App({ session }: { session: Session }) {
                 <h2>No orders loaded</h2>
                 <p>
                   {loadProgress === 100
-                    ? "No Berberine, Detox Tea, or Slim Boost orders were found for this date."
+                    ? "No eligible paid, unfulfilled Berberine, Detox Tea, or Slim Boost orders were found for this date. TikTok orders are excluded."
                     : "Choose a date and fetch eligible Shopify orders."}
                 </p>
               </div>
             ) : (
               <div className="label-book">
                 <div className="label-book-nav">
-                  <div
-                    className="label-tabs"
-                    role="tablist"
-                    aria-label="Order sources"
-                  >
-                    <button
-                      role="tab"
-                      aria-selected={labelTab === "tiktok"}
-                      className={labelTab === "tiktok" ? "active" : ""}
-                      onClick={() => setLabelTab("tiktok")}
-                    >
-                      TikTok <span>{tikTokOrders.length}</span>
-                    </button>
-                    <button
-                      role="tab"
-                      aria-selected={labelTab === "other"}
-                      className={labelTab === "other" ? "active" : ""}
-                      onClick={() => setLabelTab("other")}
-                    >
-                      Other sources <span>{otherOrders.length}</span>
-                    </button>
-                  </div>
+                  <strong>Other sources ({visibleLabelOrders.length})</strong>
                   <button
                     className="primary"
-                    onClick={() => void exportLabels(labelTab)}
+                    onClick={() => void exportLabels()}
                     disabled={!selectedVisibleLabels || labelsExporting}
                   >
                     {labelsExporting ? "Exporting" : "Export"}{" "}
-                    {labelTab === "tiktok" ? "TikTok" : "Other sources"}{" "}
+                    Other sources{" "}
                     CSV
                     {selectedVisibleLabels ? ` (${selectedVisibleLabels})` : ""}
                   </button>
                 </div>
                 <div className="label-page" role="tabpanel">
                   {renderOrderTable(
-                    labelTab === "tiktok"
-                      ? "TikTok orders"
-                      : "Other source orders",
+                    "Other source orders",
                     visibleLabelOrders,
                   ) || (
                     <div className="labels-empty compact">
                       <h2>
-                        No {labelTab === "tiktok" ? "TikTok" : "other source"}{" "}
-                        orders
+                        No eligible orders
                       </h2>
                       <p>
                         No eligible orders from this source were found for the

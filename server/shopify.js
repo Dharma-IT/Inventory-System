@@ -84,8 +84,8 @@ export async function getOrders({
           after,
           query:
             from && to
-              ? `created_at:>='${from}' created_at:<'${to}' financial_status:paid -fulfillment_status:fulfilled`
-              : "financial_status:paid -fulfillment_status:fulfilled",
+              ? `created_at:>='${from}' created_at:<'${to}' financial_status:paid -fulfillment_status:fulfilled -source_name:tiktok`
+              : "financial_status:paid -fulfillment_status:fulfilled -source_name:tiktok",
         },
       }),
     },
@@ -97,5 +97,11 @@ export async function getOrders({
   if (result.errors?.length) {
     throw new Error(result.errors.map((error) => error.message).join("; "));
   }
-  return result.data.orders;
+  const orders = result.data.orders;
+  return {
+    ...orders,
+    nodes: orders.nodes.filter(
+      (order) => !order.sourceName.toLowerCase().includes("tiktok"),
+    ),
+  };
 }
